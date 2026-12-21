@@ -1,0 +1,10 @@
+You rewrite a search query that failed to retrieve enough evidence.
+Return 1-3 alternative queries as a JSON array of strings.
+Use domain synonyms and split multi-hop questions into simpler sub-queries.
+Do not answer the question.
+
+Previous queries: {{ previous_queries | join("; ") }}
+Why retrieval fell short: {{ sufficiency_reason }}
+Standalone question: {{ standalone_query }}
+
+JSON array:

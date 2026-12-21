@@ -1,0 +1,80 @@
+# Reference domain config: PCAOB / SEC public accounting corpus.
+# Schema: specs/04-storage-config-and-observability.md §1
+domain:
+  name: "regulatory_accounting"
+  config_version: "1.0.0"
+
+backends:
+  search: "agent_retrieval"               # agent_retrieval | in_memory (unit tests)
+  observability: "postgres"               # postgres | langfuse | both
+  decision_backend: "jev"                 # jev | self_hosted (in-region local model, Phase 3)
+  decision_model: "jev-latest"
+  self_hosted_decision_base_url: "${SELF_HOSTED_DECISION_BASE_URL}"  # only for decision_backend=self_hosted; empty -> http://localhost:8000
+
+agent_retrieval:
+  project_id: "${GCP_PROJECT_ID}"
+  location: "us-central1"
+  search_mode: "exact_knn"                # exact_knn (<=100k, $0 idle) | ann_index
+  ann_min_replicas: 1                     # Override GCP default of 2 when using ann_index
+  ann_max_replicas: 1
+
+models:
+  contextualizer: "nvidia_nim/meta/llama-3.1-8b-instruct"
+  reformulator: "nvidia_nim/meta/llama-3.1-8b-instruct"
+  generator: "nvidia_nim/meta/llama-3.3-70b-instruct"
+  embedding: "nvidia_nim/nvidia/nv-embedqa-e5-v5"
+  embedding_dimensions: 1024
+  reranker: "nvidia_nim/nvidia/llama-3_2-nv-rerankqa-1b-v2"
+
+prompts:
+  contextualizer: "prompts/contextualizer.j2"
+  reformulator: "prompts/reformulator.j2"
+  generator: "prompts/generator.j2"
+
+metadata_schema:
+  # Custom filterable domain fields added to the Agent Retrieval Collection data_schema
+  - name: "jurisdiction"
+    type: "string"
+    filterable: true
+  - name: "standard_setter"
+    type: "string"
+    filterable: true
+  - name: "effective_date"
+    type: "string"
+    filterable: true
+
+ingestion:
+  chunking:
+    strategy: "structure_aware"           # recursive | structure_aware
+    max_tokens: 1000
+    min_tokens: 100
+    overlap_tokens: 100
+  quality_gates:
+    max_empty_ratio: 0.15
+    max_duplicate_ratio: 0.05
+    max_overlong_ratio: 0.35
+  injection_scan:
+    enabled: true
+    threshold: 0.70                       # Noul probability >= 0.70 sets has_injection=true
+
+routing:
+  policy: >
+    Route queries about financial accounting standards, SEC Staff Accounting Bulletins,
+    PCAOB auditing standards, or regulatory compliance guidance to in_domain.
+    Route casual greetings to chitchat. Route all unrelated topics to out_of_domain.
+  labels: ["in_domain", "out_of_domain", "chitchat"]
+  min_confidence: 0.70
+  injection_threshold: 0.70
+
+retrieval:
+  top_k_initial: 50
+  top_k_rerank: 8
+  rerank_high_threshold: 0.80             # Bypass System 1 sufficiency grader -> generate
+  rerank_low_threshold: 0.25              # Bypass grader -> direct reformulation
+  max_search_loops: 2
+  latency_budget_ms: 6000
+
+citations:
+  similarity_threshold: 0.90
+  max_repair_retries: 2
+  fallback_mode: "refuse"                 # refuse | strip_unverified

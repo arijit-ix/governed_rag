@@ -1,0 +1,17 @@
+{
+  "corpus": "pcaob_sec_public",
+  "mode": "offline",
+  "config_version": "1.0.0",
+  "golden_set_size": 73,
+  "f1_at_8": 0.250667,
+  "precision_at_8": 0.145,
+  "recall_at_8": 1.0,
+  "pre_rerank_recall_at_50": 1.0,
+  "citation_valid_rate": 1.0,
+  "citation_first_pass_rate": 1.0,
+  "router_macro_f1": 1.0,
+  "p95_latency_ms": 100,
+  "estimated_cost_per_1k_usd": 1.307694,
+  "injection_leaks": 0,
+  "status": "measured"
+}
