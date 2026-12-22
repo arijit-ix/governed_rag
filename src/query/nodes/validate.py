@@ -193,6 +193,7 @@ def extract_citation_payloads(
         seen.add(key)
         payloads.append(
             {
+                "number": citation.number,
                 "chunk_id": chunk["chunk_id"],
                 "doc_id": chunk["doc_id"],
                 "tenant_id": chunk.get("tenant_id", "default"),

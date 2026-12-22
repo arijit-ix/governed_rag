@@ -22,6 +22,13 @@ htmlcov/
 # Local private corpus (copyrighted Big-4 guidance must never be committed)
 local_corpus/
 
+# Front-end
+frontend/*
+frontend/node_modules/
+frontend/.vite/
+frontend/coverage/
+frontend/dist/
+
 # OS
 .DS_Store
 Thumbs.db

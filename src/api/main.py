@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from src.adapters.decision.factory import build_decision_client
 from src.adapters.llm.litellm_client import LiteLLMClient
@@ -30,6 +35,7 @@ def create_app(
     decision: Any | None = None,
     score_sink: Any | None = None,
     configure_observability: bool | None = None,
+    frontend_dir: str | os.PathLike[str] | None = None,
 ) -> FastAPI:
     """Build the FastAPI app.
 
@@ -69,6 +75,21 @@ def create_app(
         description="Governed, cited RAG platform (specs 01-05).",
         lifespan=lifespan,
     )
+
+    cors_origins = [
+        origin.strip()
+        for origin in os.environ.get("CORS_ORIGINS", "").split(",")
+        if origin.strip()
+    ]
+    if cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=cors_origins,
+            allow_credentials=False,
+            allow_methods=["GET", "POST", "OPTIONS"],
+            allow_headers=["Authorization", "Content-Type", "X-Tenant-ID"],
+        )
+
     app.state.config = cfg
     app.state.llm = llm or LiteLLMClient(cfg.models)
     app.state.decision = decision or build_decision_client(cfg)
@@ -96,6 +117,22 @@ def create_app(
             "domain": cfg.domain.name,
             "config_version": cfg.domain.config_version,
         }
+
+    resolved_frontend = Path(
+        frontend_dir
+        or os.environ.get("FRONTEND_DIR", "")
+        or Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    )
+    if (resolved_frontend / "index.html").is_file():
+        app.mount(
+            "/ui",
+            StaticFiles(directory=str(resolved_frontend), html=True),
+            name="ui",
+        )
+
+        @app.get("/", include_in_schema=False)
+        async def root_redirect() -> RedirectResponse:
+            return RedirectResponse(url="/ui/", status_code=307)
 
     return app
 

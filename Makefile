@@ -6,7 +6,7 @@ EVAL_CORPUS ?= data/corpus
 GOLDEN_SET ?= src/evals/golden_set.jsonl
 BASELINE ?= src/evals/baseline.json
 
-.PHONY: help install dev test lint fmt migrate revision ingest eval eval-live eval-baseline ann-up ann-down
+.PHONY: help install dev test lint fmt migrate revision ingest eval eval-live eval-baseline ann-up ann-down ui-install ui-dev ui-build ui-test ui-typecheck
 
 help:  ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -64,3 +64,18 @@ ann-up:  ## Create the optional ScaNN ANN index for the active version
 
 ann-down:  ## Delete the optional ScaNN ANN index (keeps the Collection + Data Objects)
 	$(PY) -m src.adapters.search.ann down --config $(CONFIG)
+
+ui-install:  ## Install front-end dependencies (frontend/)
+	cd frontend && npm install
+
+ui-dev:  ## Run the Vite dev server (proxies /v1 and /healthz to the API on :8000)
+	cd frontend && npm run dev
+
+ui-build:  ## Build the Control Room UI into frontend/dist
+	cd frontend && npm run build
+
+ui-test:  ## Run front-end unit tests once
+	cd frontend && npm test -- --run
+
+ui-typecheck:  ## Type-check the front-end
+	cd frontend && npm run typecheck

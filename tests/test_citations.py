@@ -136,12 +136,14 @@ def test_extract_citation_payloads_deduplicates_and_maps_chunks() -> None:
     payloads = extract_citation_payloads(answer, chunks)
     assert len(payloads) == 2
     first = payloads[0]
+    assert first["number"] == 1
     assert first["chunk_id"] == "c-1"
     assert first["doc_id"] == "doc-1"
     assert first["title"] == "PCAOB AS 3101"
     assert first["section_path"] == ["Critical Audit Matters"]
     assert first["page_numbers"] == [11]
     assert first["anchor_phrase"] == "Critical audit matters"
+    assert payloads[1]["number"] == 2
     assert payloads[1]["chunk_id"] == "c-2"
     assert payloads[1]["page_numbers"] == [12]
 

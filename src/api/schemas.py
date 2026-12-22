@@ -24,6 +24,7 @@ class QueryRequest(BaseModel):
 
 
 class CitationPayload(BaseModel):
+    number: int
     chunk_id: str
     doc_id: str
     tenant_id: str = "default"
